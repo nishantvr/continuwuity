@@ -743,7 +743,7 @@ pub(super) async fn resolve_true_destination(
 		&self.services.resolver.resolver
 	};
 
-	let actual = resolver.resolve_server(&server_name.as_str()).await?;
+	let actual = resolver.resolve_server(server_name.as_str()).await?;
 
 	let destination = match actual.destination {
 		| ResolvedDestination::Literal(addr) => addr.to_string(),
