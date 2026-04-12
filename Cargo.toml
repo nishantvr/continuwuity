@@ -571,7 +571,7 @@ features = ["std"]
 version = "0.3.0"
 
 [workspace.dependencies.resolvematrix]
-version = "0.0.3"
+version = "0.0.4"
 
 #
 # Patches
