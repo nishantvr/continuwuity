@@ -1,22 +1,23 @@
+use std::{collections::BTreeMap, time::Instant};
+
 use conduwuit::{
-	debug::INFO_SPAN_LEVEL, debug_error, debug_info, defer, err, implement, info, trace,
-	warn, Err, Event, PduEvent, Result,
+	Err, Event, PduEvent, Result, debug::INFO_SPAN_LEVEL, debug_error, debug_info, defer, err,
+	implement, info, trace, warn,
 };
 use futures::{
-	future::{try_join4, OptionFuture}, FutureExt
+	FutureExt,
+	future::{OptionFuture, try_join4},
 };
 use ruma::{
+	CanonicalJsonValue, EventId, OwnedUserId, RoomId, ServerName, UserId,
 	events::{
-		room::member::{MembershipState, RoomMemberEventContent},
 		TimelineEventType,
-	}, CanonicalJsonValue, EventId, OwnedUserId, RoomId, ServerName,
-	UserId,
+		room::member::{MembershipState, RoomMemberEventContent},
+	},
 };
-use std::collections::BTreeMap;
-use std::time::Instant;
 use tracing::debug;
 
-use crate::rooms::timeline::{pdu_fits, RawPduId};
+use crate::rooms::timeline::{RawPduId, pdu_fits};
 
 async fn should_rescind_invite(
 	services: &crate::rooms::event_handler::Services,
@@ -241,16 +242,10 @@ pub async fn handle_incoming_pdu<'a>(
 
 	// 9. Fetch any missing prev events doing all checks listed here starting at 1.
 	//    These are timeline events
-	debug!(
-		"Handling previous events"
-	);
+	debug!("Handling previous events");
 
-	self.fetch_prevs(
-		room_id,
-		create_event,
-		&incoming_pdu,
-		origin,
-	).await?;
+	self.fetch_prevs(room_id, create_event, &incoming_pdu, origin)
+		.await?;
 
 	// Done with prev events, now handling the incoming event
 	self.upgrade_outlier_to_timeline_pdu(incoming_pdu, val, create_event, origin, room_id)

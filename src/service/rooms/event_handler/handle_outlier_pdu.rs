@@ -1,13 +1,17 @@
-use std::collections::{hash_map, BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, hash_map};
+
+use conduwuit::{
+	Err, Event, PduEvent, Result, debug, debug_info, debug_warn, err, implement, state_res,
+	trace, warn,
+};
+use futures::future::ready;
+use ruma::{
+	CanonicalJsonObject, CanonicalJsonValue, EventId, OwnedEventId, RoomId, ServerName,
+	events::StateEventType,
+};
 
 use super::{build_local_dag, check_room_id, get_room_version_rules};
 use crate::rooms::timeline::pdu_fits;
-use conduwuit::{debug, debug_info, debug_warn, err, implement, state_res, trace, warn, Err, Event, PduEvent, Result};
-use futures::future::ready;
-use ruma::{
-	events::StateEventType, CanonicalJsonObject, CanonicalJsonValue, EventId, OwnedEventId, RoomId,
-	ServerName,
-};
 
 #[implement(super::Service)]
 #[allow(clippy::too_many_arguments)]
@@ -107,17 +111,19 @@ where
 			"Fetching {} missing auth events for outlier event {event_id}",
 			missing_auth_events.len()
 		);
-		let backfilled = self.backfill_missing_events(
-			room_id.to_owned(),
-			vec![event_id.to_owned()],
-			origin.to_owned(),
-		).await?;
+		let backfilled = self
+			.backfill_missing_events(
+				room_id.to_owned(),
+				vec![event_id.to_owned()],
+				origin.to_owned(),
+			)
+			.await?;
 		debug_info!("Fetched {} missing auth events for {event_id}", backfilled.len());
 		let mapped = backfilled
 			.iter()
 			.map(|(eid, evt)| {
 				let mut obj = evt.to_canonical_object();
-				obj.remove("event_id");  // event_id is inserted by backfill_missing_events
+				obj.remove("event_id"); // event_id is inserted by backfill_missing_events
 				(eid.clone(), obj)
 			})
 			.collect::<HashMap<_, _>>();
@@ -128,17 +134,19 @@ where
 		};
 		debug_info!("Preparing to handle {} missing auth events", backfilled.len());
 		for prev_event_id in local_dag {
-			let obj = mapped.get(&prev_event_id).expect("We should have this event in memory");
+			let obj = mapped
+				.get(&prev_event_id)
+				.expect("We should have this event in memory");
 			debug_info!("Handling prev {prev_event_id}");
-			let (prev, _) = Box::pin(self
-				.handle_outlier_pdu(
-					origin,
-					create_event,
-					&prev_event_id,
-					room_id,
-					obj.clone(),
-					false
-				)).await?;
+			let (prev, _) = Box::pin(self.handle_outlier_pdu(
+				origin,
+				create_event,
+				&prev_event_id,
+				room_id,
+				obj.clone(),
+				false,
+			))
+			.await?;
 			if missing_auth_events.contains(&*prev_event_id) {
 				missing_auth_events.remove(&prev_event_id);
 				auth_events.insert(prev_event_id, prev);
@@ -150,7 +158,8 @@ where
 	}
 	// reject if we are still missing some auth events.
 	// If we're still missing prev events, we will fetch them individually later,
-	// but there's no reason for us to be missing auth events now we've gapfilled the DAG.
+	// but there's no reason for us to be missing auth events now we've gapfilled
+	// the DAG.
 	if !missing_auth_events.is_empty() {
 		// Don't reject: this could be a temporary condition
 		return Err!(Request(InvalidParam(
