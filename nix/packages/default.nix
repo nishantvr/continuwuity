@@ -22,12 +22,18 @@
           rustflags = "--cfg reqwest_unstable";
         };
         # users may also override this with other cargo profiles to build for other feature sets
-        #
-        # other examples include:
-        #
-        # - release-high-perf
+        # for features configuration see `default` package which enables http3 by default
+
+        # example: different compilation profile
         max-perf = self'.packages.default.override {
+          # compiles slower but with more thorough optimizations
           profile = "release-max-perf";
+        };
+
+        # example: cpu arch
+        haswell = self'.packages.default.override {
+          # compiles explicitly for haswell arch cpus
+          target_cpu = "haswell";
         };
       };
     };
