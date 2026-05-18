@@ -1,14 +1,14 @@
 use std::{borrow::Borrow, collections::BTreeMap, iter::once, sync::Arc, time::Instant};
 
 use conduwuit::{
-	debug, debug_info, err, implement, info, is_equal_to, matrix::{state_res, Event, EventTypeExt, PduEvent, StateKey}, trace,
+	Err, Result, debug, debug_info, err, implement, info, is_equal_to,
+	matrix::{Event, EventTypeExt, PduEvent, StateKey, state_res},
+	trace,
 	utils::stream::{BroadbandExt, ReadyExt},
-	Err,
-	Result,
 };
-use futures::{future::ready, FutureExt, StreamExt};
+use futures::{FutureExt, StreamExt, future::ready};
 use ruma::{
-	api::error::ErrorKind, events::StateEventType, CanonicalJsonValue, RoomId, ServerName,
+	CanonicalJsonValue, RoomId, ServerName, api::error::ErrorKind, events::StateEventType,
 };
 
 use super::get_room_version_rules;
